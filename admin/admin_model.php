@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+
+
+function get_openOrders(object $pdo) {
+
+    $query = "SELECT * FROM orders WHERE production_status != 'shipped' AND production_status != 'awaiting payment' ORDER BY estimated_ship_date ASC;";      //prepare SQL code
+    $stmt = $pdo->prepare($query);
+    $stmt->execute();
+
+    $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return $result;
+}
+
+function get_closedOrders(object $pdo, int $qty) {
+
+    $query = "SELECT * FROM orders WHERE production_status = 'shipped' ORDER BY shipped_date DESC LIMIT :qty;";      //prepare SQL code
+    $stmt = $pdo->prepare($query);
+    $stmt->bindValue(":qty", $qty, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return $result;
+}
+
+function get_order(object $pdo, int $orderID) {
+    $query = "SELECT * FROM orders WHERE id = :id;";      //prepare SQL code
+    $stmt = $pdo->prepare($query);
+    $stmt->bindParam(":id", $orderID);
+    $stmt->execute();
+
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $result;
+}
+
+function set_orderContents(object $pdo, int $orderID, string $orderContents) {
+    $query = "UPDATE orders SET order_contents=:order_contents WHERE id=:id";
+    $stmt = $pdo->prepare($query);
+
+    $stmt->bindParam(":id", $orderID);
+    $stmt->bindParam(":order_contents", $orderContents);
+    $stmt->execute();
+}
+
+function set_orderStatus(object $pdo, int $orderID, string $status) {
+    if($status == 'shipped') {
+        $query = "UPDATE orders SET shipped_date=NOW(), production_status=:production_status WHERE id=:id;";
+        $stmt = $pdo->prepare($query);
+    } else {
+        $query = "UPDATE orders SET production_status=:production_status WHERE id=:id;";
+        $stmt = $pdo->prepare($query);
+    }
+    
+    $stmt->bindParam(":id", $orderID);
+    $stmt->bindParam(":production_status", $status);
+    $stmt->execute();
+}
+
+function set_machineBaxisXoffset(object $pdo, int $machineID, float $newBaxisXoffset) {
+    $query = "UPDATE machines SET BaxisXoffset=:BaxisXoffset WHERE id=:id";
+    $stmt = $pdo->prepare($query);
+
+    $stmt->bindParam(":BaxisXoffset", $newBaxisXoffset);
+    $stmt->bindParam(":id", $machineID);
+    $stmt->execute();
+}
+
+function set_toolOffset(object $pdo, int $id, string $axis, float $newOffset) {
+
+    switch($axis) {
+        case "A": $query = "UPDATE tools SET offsetA=:newOffset WHERE id=:id"; break;
+        case "B": $query = "UPDATE tools SET offsetB=:newOffset WHERE id=:id"; break;
+        case "C": $query = "UPDATE tools SET offsetC=:newOffset WHERE id=:id"; break;
+        case "X": $query = "UPDATE tools SET offsetX=:newOffset WHERE id=:id"; break;
+        case "Y": $query = "UPDATE tools SET offsetY=:newOffset WHERE id=:id"; break;
+        case "Z": $query = "UPDATE tools SET offsetZ=:newOffset WHERE id=:id"; break;
+        default: return;
+    }
+    $stmt = $pdo->prepare($query);
+
+    $stmt->bindParam(":newOffset", $newOffset);
+    $stmt->bindParam(":id", $id);
+    $stmt->execute();
+
+}

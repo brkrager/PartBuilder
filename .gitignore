@@ -1,0 +1,10 @@
+
+#composer stuff
+/vendor/
+composer.lock
+composer.json
+
+# folders
+/invoices/
+/CAM_files/
+/resources/videos/
