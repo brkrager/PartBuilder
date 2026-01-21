@@ -388,7 +388,7 @@ function priceBox() {
     if($currentTab == $config['PB_REVIEW_PAGE']) {
         if($materialLimits['prop65'] !== null) {
                 echo    '<div class="accordionExpansion">
-                            <p class="p250" id="prop65warning">'.htmlspecialchars($materialLimits['prop65']).' For more information go to <a href="https://www.p65warnings.ca.gov/" target="_blank">www.P65Warnings.ca.gov</a></p>                           
+                            <p class="p250" id="prop65warning">'.htmlspecialchars($materialLimits['prop65']).' For more information go to <a class="blueLink" href="https://www.p65warnings.ca.gov/" target="_blank">www.P65Warnings.ca.gov</a></p>                           
                         </div>';
         }
     }

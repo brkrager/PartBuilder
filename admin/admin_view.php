@@ -74,11 +74,17 @@ function displayOrder() {
                     <button name="markShipped_'.$orderID.'">Mark as Shipped</button>
                 </form>';
         }
+        
 
         //reopen closed order button
-        if($order['production_status'] == 'shipped') {
+        if(($order['production_status'] == 'shipped') || ($order['production_status'] == 'cancelled')) {
             echo '<form method="POST" action="/admin/adminFormHandler.php">
                     <button name="reopenOrder_'.$orderID.'">Reopen Order</button>
+                </form>';
+        } else {
+            //cancel order button
+            echo '<form method="POST" action="/admin/adminFormHandler.php">
+                    <button name="cancelOrder_'.$orderID.'">Cancel Order</button>
                 </form>';
         }
 
@@ -96,6 +102,29 @@ function displayOrder() {
                 $coupon = get_coupon_code_byID($pdo, itemID($cart[$i]['partID']));
                 display_orderedCouponCard($coupon, floatVal($cart[$i]['unitPrice']));
             }
+        }
+
+        //history
+        if ($order['order_history'] !== null) {
+            echo '<p>History:<br>'.nl2br(htmlspecialchars($order['order_history'])).'</p>';
+        }
+        
+
+        if(isset($_GET['cancel'])) {
+            //cancel confirmation modal
+            echo '<div class="modal" style="display:flex">
+                <div class="modalContent">
+                    <div class="centeredDiv">
+                        <p>Are you sure you want to cancel order '.$_SESSION['viewingOrderID'].'?</p>
+                        <form method="post" action="/admin/adminFormHandler.php">
+                                <label>Cancellation Reason: </label>
+                                <input type="text" name="cancelOrderReason">
+                                <a class="aButton" href="/admin/viewOrder.php?id='.$_SESSION["viewingOrderID"].'">No, Keep Order</a>
+                                <button name="cancelOrderConfirmed">Yes, Cancel Order</button>
+                        </form>
+                    </div>
+                </div>
+            </div>';
         }
     } else if (isset($_GET['partid'])) {
 
@@ -619,12 +648,17 @@ function displayClosedOrders() {
             </tr>';
 
     for ($i=0; $i<sizeof($orders); $i++) {
-        $shippedDate = new DateTime($orders[$i]['shipped_date']);
+        $formattedShipDate = '';
+        if( $orders[$i]['shipped_date'] !== null) {
+            $shippedDate = new DateTime($orders[$i]['shipped_date']);
+            $formattedShipDate = $shippedDate->format('Y-m-d');
+        }
+        
         echo '<tr>
                 <td>'.$orders[$i]['production_status'].'</td>
                 <td>'.$orders[$i]['id'].'</td>
                 <td>'.$orders[$i]['user_order_number'].'</td>
-                <td>'.$shippedDate->format('Y-m-d').'</td>
+                <td>'.$formattedShipDate.'</td>
                 <td>$'.number_format(($orders[$i]['merchandise_total'] - $orders[$i]['discount_total']),2,'.','') .'</td>
                 <td><a href="viewOrder.php?id='.$orders[$i]['id'].'" class="blueLink">VIEW</a</td>
             </tr>';

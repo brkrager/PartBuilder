@@ -203,6 +203,11 @@ function display_partCard(object $pdo, array $part, string $groupName, int $qty)
     $shipDate = $price['shipDate'];
     $cartArray = array('partID'=> $part_id, 'qty' => $qty, 'unitPrice' => $unitPrice, 'shipDate'=>$shipDate, 'shipWeight'=>$pricingConstants['shippingWeight'], 'shipVolume'=>$pricingConstants['shippingVolume']);
 
+    //add prop65 link to part paragraph
+    if ($materialLimits['prop65'] !== null) {
+        $partP .= '<br><a class="blueLink" href="https://www.p65warnings.ca.gov/" target="_blank">Prop 65 Warning - '.$materialLimits['prop65abbreviated'].'</a>';
+    }
+
     //display it as a card
     $html = '';
     $html .= '<div class="partCard">

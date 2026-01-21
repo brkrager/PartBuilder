@@ -50,9 +50,11 @@ class GearSVGGenerator {
         }
         
         // Append gear paths to SVG
-        $fragment = $dom->createDocumentFragment();
-        $fragment->appendXML($htmlString);
-        $svg->appendChild($fragment);
+        if ($htmlString !== '') {
+            $fragment = $dom->createDocumentFragment();
+            $fragment->appendXML($htmlString);
+            $svg->appendChild($fragment);
+        }
         
         return $dom->saveXML();
     }

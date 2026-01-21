@@ -779,6 +779,12 @@ function display_customerOrderedPartCard(object $pdo, array $part, array $cartDe
         $partP = $partP . '<br>' . $numGears . ' Gear';
         if($numGears != 1) { $partP = $partP . 's'; }
     }
+    //prop65 warning
+    $stockMaterial = pickMaterial($pdo, $material, 0.9);
+    $materialLimits = getMaterialLimitsByID($pdo, $stockMaterial['materialLimits_id']);
+    if ($materialLimits['prop65'] !== null) {
+        $partP .= '<br><a class="blueLink" href="https://www.p65warnings.ca.gov/" target="_blank">Prop 65 Warning - '.$materialLimits['prop65abbreviated'].'</a>';
+    }
 
     $totalPrice = number_format(($qty * $unitPrice),2,'.','');
 

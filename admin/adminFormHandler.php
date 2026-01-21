@@ -175,6 +175,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 set_orderStatus($pdo, intval($orderID), 'shipped');
             }
 
+            // cancel order
+            if (strpos($key, "cancelOrder_") === 0) {
+                $orderID = str_replace("cancelOrder_", "", $key);
+                header("Location: viewOrder.php?id=".$_SESSION['viewingOrderID']."&cancel=1");
+                die();
+            }
+            //confirm cancellation
+            if (strpos($key, "cancelOrderConfirmed") === 0) {
+                $cancelReason = "Reason: " . $_POST['cancelOrderReason'] ?? '';
+                set_orderStatus($pdo, $_SESSION['viewingOrderID'], 'cancelled', $cancelReason);
+                header("Location: index.php");
+                die();
+            }
+
             // reopen closed order
             if (strpos($key, "reopenOrder_") === 0) {
                 $orderID = str_replace("reopenOrder_", "", $key);

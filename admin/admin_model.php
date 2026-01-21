@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 function get_openOrders(object $pdo) {
 
-    $query = "SELECT * FROM orders WHERE production_status != 'shipped' AND production_status != 'awaiting payment' ORDER BY estimated_ship_date ASC;";      //prepare SQL code
+    $query = "SELECT * FROM orders WHERE production_status != 'shipped' AND production_status != 'cancelled' AND production_status != 'awaiting payment' ORDER BY estimated_ship_date ASC;";      //prepare SQL code
     $stmt = $pdo->prepare($query);
     $stmt->execute();
 
@@ -16,7 +16,7 @@ function get_openOrders(object $pdo) {
 
 function get_closedOrders(object $pdo, int $qty) {
 
-    $query = "SELECT * FROM orders WHERE production_status = 'shipped' ORDER BY shipped_date DESC LIMIT :qty;";      //prepare SQL code
+    $query = "SELECT * FROM orders WHERE production_status = 'shipped' OR production_status = 'cancelled' ORDER BY shipped_date DESC LIMIT :qty;";      //prepare SQL code
     $stmt = $pdo->prepare($query);
     $stmt->bindValue(":qty", $qty, PDO::PARAM_INT);
     $stmt->execute();
@@ -44,17 +44,22 @@ function set_orderContents(object $pdo, int $orderID, string $orderContents) {
     $stmt->execute();
 }
 
-function set_orderStatus(object $pdo, int $orderID, string $status) {
+function set_orderStatus(object $pdo, int $orderID, string $status, string $addToHistory='') {
+    // Build the history entry
+    $historyEntry = date('Y-m-d H:i:s') . " status changed to " . $status . " " . $addToHistory . "\n";
+    
     if($status == 'shipped') {
-        $query = "UPDATE orders SET shipped_date=NOW(), production_status=:production_status WHERE id=:id;";
+        $query = "UPDATE orders SET shipped_date=NOW(), production_status=:production_status, order_history=CONCAT(COALESCE(order_history, ''), :history_entry) WHERE id=:id;";
+        //the CONCAT(COALESCE(order_history, '')) makes it append - MySQL devs skill issue
         $stmt = $pdo->prepare($query);
     } else {
-        $query = "UPDATE orders SET production_status=:production_status WHERE id=:id;";
+        $query = "UPDATE orders SET production_status=:production_status, order_history=CONCAT(COALESCE(order_history, ''), :history_entry) WHERE id=:id;";
         $stmt = $pdo->prepare($query);
     }
     
     $stmt->bindParam(":id", $orderID);
     $stmt->bindParam(":production_status", $status);
+    $stmt->bindParam(":history_entry", $historyEntry);
     $stmt->execute();
 }
 
