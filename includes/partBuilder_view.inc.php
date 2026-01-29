@@ -398,7 +398,7 @@ function PB_currentTabView() {
     require_once "config_session.inc.php";
     
     $showInputs = ' style="display:none" ';
-    //$showInputs = ' ';
+    $showInputs = ' ';
 
     //default session variables
     defaultProfileVertexString();

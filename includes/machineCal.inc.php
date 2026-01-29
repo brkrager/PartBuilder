@@ -29,7 +29,7 @@ function generateCalibrationGcode(object $pdo, string $calType, array $settings)
 function yzBoreProbeGcode(object $pdo, array $settings) {
     
     $targetDiameter = floatval($settings['targetDiameter'] ?? "0.4");
-    $length = floatval($settings['length'] ?? "0.4");
+    $length = floatval($settings['length'] ?? "0.25");
     $cuttingType = $settings['cuttingType'] ?? "finish";
     $materialType = $settings['material'] ?? "plastic";
 
@@ -53,29 +53,9 @@ function yzBoreProbeGcode(object $pdo, array $settings) {
     $gCode .= "G00 X" . dec4($tool['offsetZ']+0.1) . "\n";
     $gCode .= lathe_em_finish_boring($profile, $tool, $machine, $stock);
 
-    //change to probe tool
+    //probe y and z
     $tool = get_largest_tool($pdo, 'probe', 0.125, $machine['id']);
-    $toolOffset = array('A'=>$tool["offsetA"], 'B'=>$tool["offsetB"], 'C'=>$tool["offsetC"], 
-                        'X'=>$tool["offsetX"], 'Y'=>$tool["offsetY"], 'Z'=>$tool["offsetZ"]);
-    $toolOffset = BaxisOffsets(90.0, $toolOffset, $machine);
-    $startSettings = ['comment'=>"\n(Internal Bore Probing T" . $tool['toolNum'] . " " . $tool['toolName'] . ")\n",
-			'toolNum'=>$tool['toolNum'],
-            'rapids'=>['X'=>$toolOffset['X'] + 0.1,
-                        'B'=>$toolOffset['B'],
-                        'Y_'=>$toolOffset['Y'],
-                        'Z'=>$toolOffset['Z']]];
-    $gCode .= sectionStart($startSettings);
-
-    //probe in y and z
-    $gCode .= "G01 X" . dec4($toolOffset['X']-$length/2) . " F10.0\n";
-    //$gCodeString = $gCodeString . "G91\n";     //incremental
-
-
-    //find averages
-
-    //move to center
-
-    //set g54 offset
+    $gCode .= bore_probe_yz($tool, $machine, $targetDiameter, -$length/2);
 
     //end Program
     $gCode .= gCodePostamble();

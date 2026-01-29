@@ -23,16 +23,8 @@
                     <li>The design doesn't fit within the material limits for the chosen material. The material limits are set by the properties of the material 
                         chosen as well as the work size and tool selection associated with all machines available for that material.</li>
                     <li>The automated CAM program chose to cut the part in a specific orientation, and it can't access all of the features. The program chooses 
-                        one end of the revolved profile to stay attached to the bar stock while being machined based on the following factors:
-                        <ol>
-                            <li>If the part has an inner bore, the largest bore diameter faces away from the stock.</li>
-                            <li>(If above is not definitive) if the wall thickness (outer radius - inner radius) is less than 0.040 inches on one side, that 
-                                side faces away from the stock.</li>
-                            <li>(If above is not definitive) The orientation that would result in the lowest ratio of Length:Diameter at any point along the profile is selected.</li>
-                            <li>(If above is not definitive) the side with the smallest surface area (still greater than 0.025 square inches) faces away from 
-                                the stock.</li>
-                        </ol>
-                    </li>
+                        one end of the revolved profile to stay attached to the bar stock while being machined. For more information on how it chooses, see our 
+                        <a href="/learn_more/manufacturing.php#ChoosingBackside">Manufacturing Capabilities</a>.</li>
                     <li>The revolved profile isn't a great fit for the gear or thread you want to put on it. This could mean:
                         <ol>
                             <li>The revolved profile's diameter is too small for the gear or thread. When matching the profile to a gear, the profile should 

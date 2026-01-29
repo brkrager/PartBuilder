@@ -143,14 +143,14 @@ function createMaterialLimitsTable($materialLimitsID) {
                 <td> </td>
             </tr>
             <tr>
-                <td>Max L:D ratio with no Tailstock</td>
+                <td>Max L:D ratio with no Live Center</td>
                 <td>'.$mat['materialLimits']['maxLDratio_noTailstock'].'</td>
-                <td>If the part is too long compared to its diameter, the cutting forces will push the part away, causing inaccurate dimensions. Allowing for a Tailstock can help exceed this limit.</td>
+                <td>If the part is too long compared to its diameter, the cutting forces will push the part away, causing inaccurate dimensions. Allowing for a Live Center can help exceed this limit.</td>
             </tr>
             <tr>
-                <td>Max L:D ratio with Tailstock</td>
+                <td>Max L:D ratio with Live Center</td>
                 <td>'.$mat['materialLimits']['maxLDratio_Tailstock'].'</td>
-                <td>Even with a Tailstock supporting the end of the part, cutting forces near the middle of a long part can cause deflection and inaccurate dimensions.</td>
+                <td>Even with a Live Center supporting the end of the part, cutting forces near the middle of a long part can cause deflection and inaccurate dimensions.</td>
             </tr>
         </table>
         <table class="infoTable">
@@ -172,10 +172,10 @@ function createMaterialLimitsTable($materialLimitsID) {
             <tr>';
     }
     echo       '<td rowspan="'.sizeof($mat['endmillTools']).'">Maximum Boring Depth</td>';
-    //boring depth (dependent on endmills)
-    for ($i=0; $i<sizeof($mat['endmillTools']); $i++) {
-        echo   '<td>'.number_format(($mat['endmillTools'][$i]['lengthBelowHolder'] - 0.01),3,'.','').' in</td>
-                <td>For hole diameters '.number_format(($mat['endmillTools'][$i]['toolDiameter'] + 0.008),3,'.','').' in and larger</td>
+    //boring depth (dependent on boring bars)
+    for ($i=0; $i<sizeof($mat['boringTools']); $i++) {
+        echo   '<td>'.number_format(($mat['boringTools'][$i]['lengthBelowHolder'] - 0.01),3,'.','').' in</td>
+                <td>For hole diameters '.number_format(($mat['boringTools'][$i]['toolDiameter'] + 0.008),3,'.','').' in and larger</td>
             </tr>
             <tr>';
     }
@@ -187,7 +187,7 @@ function createMaterialLimitsTable($materialLimitsID) {
             </tr>
             <tr>';
     }
-    echo       '<td>Internal Threads</td>
+    echo       /*'<td>Internal Threads</td>
                 <td> </td>
                 <td> </td>
             </tr>
@@ -197,8 +197,8 @@ function createMaterialLimitsTable($materialLimitsID) {
                 <td> </td>
             </tr>
             </tr>
-            <tr>
-        </table>
+            <tr>*/
+        '</table>
         <table class="infoTable">
             <colgroup>
                 <col style="width: 40%;">
@@ -257,11 +257,7 @@ function createMaterialLimitsTable($materialLimitsID) {
                 <td>±0.005 in</td>
                 <td> </td>
             </tr>
-            <tr>
-                <td>Thread Tolerance</td>
-                <td> </td>
-                <td> </td>
-            </tr>
+            
             <tr>
                 <td>Gear Class</td>
                 <td> </td>
@@ -280,6 +276,11 @@ function createMaterialLimitsTable($materialLimitsID) {
             <tr>
                 <td colspan="3">Not tested or guaranteed. Use appropriate safety factors in design.</td>
             </tr>';
+            /*<tr>
+                <td>Thread Tolerance</td>
+                <td> </td>
+                <td> </td>
+            </tr>*/
     if ($mat['materialProperties']['unsName'] != null) {
         echo '<tr>
                 <td>UNS name</td>

@@ -56,6 +56,7 @@ function getMachineLimitArray(int $machineID) {
     //tool groups
     $groovingTools = get_toolsByType($pdo, 'grooving tool', $machine['id']);
     $endmillTools = get_toolsByType($pdo, 'endmill', $machine['id']);
+    $boringTools = get_toolsByType($pdo, 'boring bar', $machine['id']);
     $hobbingTools = get_toolsByType($pdo, 'hob', $machine['id']);
 
     $machineLimitArray = [];
@@ -63,6 +64,7 @@ function getMachineLimitArray(int $machineID) {
     $machineLimitArray['machine'] = $machine;
     $machineLimitArray['groovingTools'] = $groovingTools;
     $machineLimitArray['endmillTools'] = $endmillTools;
+    $machineLimitArray['boringTools'] = $boringTools;
     $machineLimitArray['hobbingTools'] = $hobbingTools;
 
     //add calculated values

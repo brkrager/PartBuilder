@@ -792,9 +792,17 @@ function clearPartBuilder() {
     unset($_SESSION['PB_editProfileID']);
     unset($_SESSION['PB_mfgDetails']);
     unset($_SESSION['PB_editPartID']);
+    
+    
+
 }
 
 function loadPartToPartBuilder(object $pdo, int $partID) {
+
+    unset($_SESSION["PB_profileErrors"]);
+    unset($_SESSION["PB_materialErrors"]);
+    unset($_SESSION["PB_gearErrors"]);
+    unset($_SESSION["PB_reviewErrors"]);
 
     $part = get_part($pdo, $partID);
     $profile = get_profile($pdo, $part['profile_id']);

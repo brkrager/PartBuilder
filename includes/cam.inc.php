@@ -554,6 +554,83 @@ function gCodePostamble() {
     return "\nM09\nM25\nM35\nG00 Z14.5\nM30\n%";
 }
 
+//probes a bore along the spindle axis
+//sets G54 offset for those axes to 0 at bore center and moves to center
+function bore_probe_yz(array $tool, array $machine, float $boreDiameter, float $xPosition) {
+
+    $fastFeedRate = 8.0;
+    $slowFeedRate = 1.0;
+    $retractFeedRate = 20.0;
+    $radius = $boreDiameter / 2;
+    $retractDistance = min($radius-$tool['toolDiameter']/2, 0.05);
+    $probe = "G31.2"; //this specifies to use probe 2
+
+    $toolOffset = array('A'=>$tool["offsetA"], 'B'=>$tool["offsetB"], 'C'=>$tool["offsetC"], 
+                        'X'=>$tool["offsetX"], 'Y'=>$tool["offsetY"], 'Z'=>$tool["offsetZ"]);
+
+    //modify tool offset for B axis angle
+    $toolOffset = BaxisOffsets(90.0, $toolOffset, $machine);
+
+    $startSettings = ['comment'=>"\n(Bore Probing T" . $tool['toolNum'] . " " . $tool['toolName'] . ")\n",
+			'toolNum'=>$tool['toolNum'],
+            'rapids'=>['X'=>$toolOffset['X'] + 0.1,
+                        'B'=>$toolOffset['B'],
+                        'Y_'=>$toolOffset['Y'],
+                        'Z'=>$toolOffset['Z']]];
+
+    $gCode = "G10 L2 P1 Y0 Z0 (reset starting point)\n";
+    $gCode .= sectionStart($startSettings);
+    $gCode .= "G01 X" . dec4($toolOffset['X'] + $xPosition) . " F" . dec1($retractFeedRate) . "\n";
+    $gCode .= "#502 = #5022 (store init Y pos)\n"; 
+    $gCode .= "#503 = #5023 (store init Z pos)\n"; 
+
+    //+Y
+    $gCode .= "G91 (incremental)\n";
+    $gCode .= $probe . " Y" . dec4($radius) . " F" . dec1($fastFeedRate) . "\n";  
+    $gCode .= "G01 Y" . dec4(-$retractDistance) . " F" . dec1($retractFeedRate) . "\n";  
+    $gCode .= $probe . " Y" . dec4($radius) . " F" . dec1($slowFeedRate) . "\n";  
+    $gCode .= "#512 = #5062 (store +Y pos)\n"; 
+    $gCode .= "G90 (absolute)\n";
+    $gCode .= "G01 Y#502 F" . dec1($retractFeedRate) . "\n";
+
+    //-Y
+    $gCode .= "G91 (incremental)\n";
+    $gCode .= $probe . " Y" . dec4(-$radius) . " F" . dec1($fastFeedRate) . "\n";  
+    $gCode .= "G01 Y" . dec4($retractDistance) . " F" . dec1($retractFeedRate) . "\n";  
+    $gCode .= $probe . " Y" . dec4(-$radius) . " F" . dec1($slowFeedRate) . "\n";  
+    $gCode .= "#522 = #5062 (store -Y pos)\n"; 
+    $gCode .= "G90 (absolute)\n";
+    $gCode .= "G01 Y#502 F" . dec1($retractFeedRate) . "\n";
+
+    //+Z
+    $gCode .= "G91 (incremental)\n";
+    $gCode .= $probe . " Z" . dec4($radius) . " F" . dec1($fastFeedRate) . "\n";  
+    $gCode .= "G01 Z" . dec4(-$retractDistance) . " F" . dec1($retractFeedRate) . "\n";  
+    $gCode .= $probe . " Z" . dec4($radius) . " F" . dec1($slowFeedRate) . "\n";  
+    $gCode .= "#513 = #5063 (store +Z pos)\n"; 
+    $gCode .= "G90 (absolute)\n";
+    $gCode .= "G01 Z#503 F" . dec1($retractFeedRate) . "\n";
+
+    //-Z
+    $gCode .= "G91 (incremental)\n";
+    $gCode .= $probe . " Z" . dec4(-$radius) . " F" . dec1($fastFeedRate) . "\n";  
+    $gCode .= "G01 Z" . dec4($retractDistance) . " F" . dec1($retractFeedRate) . "\n";  
+    $gCode .= $probe . " Z" . dec4(-$radius) . " F" . dec1($slowFeedRate) . "\n";  
+    $gCode .= "#523 = #5063 (store -Z pos)\n"; 
+    $gCode .= "G90 (absolute)\n";
+    $gCode .= "G01 Z#503 F" . dec1($retractFeedRate) . "\n";
+
+    $gCode .= "#532 = [#512 + #522] / 2 \n";
+    $gCode .= "#533 = [#513 + #523] / 2 \n";
+    $gCode .= "G00 Y#532 Z#533\n";
+    $gCode .= "G10 L2 P1 Y#532 Z#533\n";
+    
+    $gCode .= "G00 X" . dec4($toolOffset['X'] + 0.1) . "\n";
+
+    return $gCode;
+
+}
+
 //positions a tool backwards in front of the lathe spindle by a distance of stickout, as a reference for setting stickout length on bars that fit through the spindle
 //recommended tool: S16Q boring bar
 //all dimensions are in inches
@@ -595,6 +672,80 @@ function work_stop(array $tool, array $machine, array $stock, float $stickout) {
 //runs a G10 command to set the origin at the center of the faced surface
 //recommended tool: boring bar, spindle forward
 //all dimensions are in inches
+/*function lathe_facing(array $tool, array $machine, array $stock, array $settings=[]) {
+
+    //settings
+    $endPosition = floatval($settings['endPosition'] ?? "0.0");
+    $startPosition = floatval($settings['startPosition'] ?? "0.0");
+    $numSpringPasses = intval($settings['numSpringPasses'] ?? "0");
+    $enteringCutClearance = floatval($settings['enteringCutClearance'] ?? "0.1"); //in (distance from stock that the tool will initiate radial cutting from)
+    $centerlineOvershoot = floatval($settings['centerlineOvershoot'] ?? "0.01"); //in (amount that the tool tip will extend past the centerline)
+    $exitingCutClearance = floatval($settings['exitingCutClearance'] ?? "0.01"); //in (distance from previously cut material that the tool will reposition from)
+    $stockToLeave = floatval($settings['stockToLeave'] ?? "0.0");
+
+    //stock properties
+    $stockDiameter = $stock["diameter_in"];
+    $materialType = $stock["materialType"];
+
+    //material/tool properties
+    $toolOffset = array('A'=>$tool["offsetA"], 'B'=>$tool["offsetB"], 'C'=>$tool["offsetC"], 
+                        'X'=>$tool["offsetX"], 'Y'=>$tool["offsetY"], 'Z'=>$tool["offsetZ"]);
+    //modify tool offset for B axis angle
+    $toolOffset = BaxisOffsets(0.0, $toolOffset, $machine);
+
+    //calculate machine-capable feeds and speeds
+    $rough = speedsAndFeeds($stockDiameter, $materialType, $tool, $machine, false);
+    $finish = speedsAndFeeds($stockDiameter, $materialType, $tool, $machine, true);
+
+    $partSurfaceXpos = $endPosition;     //part origin is defined at the rightmost endpoint of the stock on its axis
+    $facingSurfaceXpos = $partSurfaceXpos + $stockToLeave;
+
+    //writing G-code in reverse order, prepending to gCodeString
+    //finish pass
+    $gCodeString = "";
+    $gCodeString ="G00 Z" . dec4($toolOffset['Z'] + $stockDiameter/2 + $enteringCutClearance) . "\n" . $gCodeString;     //retract in Z
+    $gCodeString ="G01 X" . dec4($toolOffset['X'] + $facingSurfaceXpos + $exitingCutClearance) . "\n" . $gCodeString;    //retract in X
+    $gCodeString ="G04 P0.5\n" . $gCodeString;               //dwell
+    $gCodeString ="G01 Z" . dec4($toolOffset['Z'] - $centerlineOvershoot) . "\n" . $gCodeString;     //cut in Z
+    $gCodeString ="G01 X" . dec4($toolOffset['X'] + $facingSurfaceXpos) . " F" . dec4($finish['IPM']) . "\n" . $gCodeString;    //position in X
+    
+    $gCodeStringSpring = $gCodeString;
+    for($i=0; $i<$numSpringPasses; $i++) {
+        $gCodeStringSpring .= $gCodeString;
+    }
+
+    $gCodeStringSpring ="M23 S" . dec1($finish['RPM']) . "\n" . $gCodeStringSpring;    //change spindle speed
+    $gCodeStringSpring .= "G91\nG10 L2 P1 X" . dec4($endPosition) . "\nG90\n";      //reset origin to faced surface
+    $Xpos = $facingSurfaceXpos + $finish['stepover'];
+    $gCodeString = "";
+    
+    //roughing passes
+    while ($Xpos < $startPosition) {
+        $gCodeString ="G00 Z" . dec4($toolOffset['Z'] + $stockDiameter/2 + $enteringCutClearance) . "\n" . $gCodeString;     //retract in Z
+        $gCodeString ="G01 X" . dec4($toolOffset['X'] + $Xpos + $exitingCutClearance) . "\n" . $gCodeString;    //retract in X
+        $gCodeString ="G01 Z" . dec4($toolOffset['Z'] - $centerlineOvershoot) . "\n" . $gCodeString;     //cut in Z
+        $gCodeString ="G01 X" . dec4($toolOffset['X'] + $Xpos) . " F" . dec4($rough['IPM']) . "\n" . $gCodeString;    //position in X
+        $Xpos += $rough['stepover'];
+    }
+
+    
+    //rapid to starting position
+    $startSettings = ['comment'=>"\n(Lathe Facing T" . $tool['toolNum'] . " " . $tool['toolName'] . ")\n",
+			'toolNum'=>$tool['toolNum'],
+            'millLathe'=>"lathe",
+            'RPM'=>$rough['RPM'],
+            'lockC'=>true,
+            'coolant'=>$stock['coolant'],
+            'rapids'=>['B'=>$toolOffset['B'],
+                        'C'=>$toolOffset['C'],
+                        'X'=>$toolOffset['X'] + $startPosition + $enteringCutClearance,
+                        'Y_'=>$toolOffset['Y'],
+                        'Z'=>$toolOffset['Z'] + $stockDiameter/2 + $enteringCutClearance]];
+    $gCodeString = sectionStart($startSettings) . $gCodeString;
+
+    return $gCodeString . $gCodeStringSpring;
+}*/
+
 function lathe_facing(array $tool, array $machine, array $stock, array $settings=[]) {
 
     //settings
@@ -651,6 +802,7 @@ function lathe_facing(array $tool, array $machine, array $stock, array $settings
         $Xpos += $rough['stepover'];
     }
 
+    
     //rapid to starting position
     $startSettings = ['comment'=>"\n(Lathe Facing T" . $tool['toolNum'] . " " . $tool['toolName'] . ")\n",
 			'toolNum'=>$tool['toolNum'],
@@ -1192,7 +1344,7 @@ function lathe_bar_finish_boring(array $profile, array $tool, array $machine, ar
             'millLathe'=>"lathe",
             'RPM'=>$latheRPM,
             'lockC'=>true,
-            'coolant'=>$stock['coolant'],
+            'coolant'=>'off',
             'rapids'=>['B'=>$toolOffset['B'],
                         'C'=>$toolOffset['C'],
                         'X'=>$toolOffset['X'] + $enteringCutClearance,
@@ -1241,7 +1393,7 @@ function lathe_center_drilling(array $tool, array $machine, array $stock, float 
             'millLathe'=>"lathe",
             'RPM'=>$latheRPM,
             'lockC'=>true,
-            'coolant'=>$stock['coolant'],
+            'coolant'=>'off',
             'rapids'=>['B'=>$toolOffset['B'],
                         'C'=>$toolOffset['C'],
                         'X'=>$toolOffset['X'] + $enteringCutClearance,
@@ -1293,7 +1445,11 @@ function lathe_gt_rough_OD(array $profile, array $vertexArray, array $tool, arra
                         'X'=>$tool["offsetX"], 'Y'=>$tool["offsetY"], 'Z'=>$tool["offsetZ"]);
     $toolWidth = $tool['toolDiameter'];
     $stepover = $toolWidth - 0.015;
-    $peckDistances = []; parse_str($tool['stepover'], $peckDistances); $peckDistance = floatval($peckDistances[$materialType]);
+    $peckDistances = array('plastic'=>1.0*$tool['fluteLength'],
+                            'aluminum'=>0.1*$tool['fluteLength'],
+                            'brass'=>0.1*$tool['fluteLength'],
+                            'mildSteel'=>0.07*$tool['fluteLength']); 
+    $peckDistance = floatval($peckDistances[$materialType]);
 
     //modify tool offset for B axis angle
     $toolOffset = BaxisOffsets(0.0, $toolOffset, $machine);
@@ -1402,7 +1558,7 @@ function lathe_gt_rough_axial_OD(array $profile, array $tool, array $machine, ar
     $header = $settings['header'] ?? "";
     $startXposition = floatval($settings['startXposition'] ?? $tool['toolDiameter'] + 0.05);
     $endXposition = floatval($settings['endXposition'] ?? -$profile['length']-$tool['toolDiameter']-0.015);
-    $stepDown = floatval($settings['stepDown'] ?? $tool['toolDiameter']/5.0);
+    $stepDown = floatval($settings['stepDown'] ?? 0.0);
     $lead_in = floatval($settings['leadIn'] ?? $stepDown);
     $lead_out = floatval($settings['leadOut'] ?? $stepDown);
     $clearance = $settings['clearanceArray'] ?? [];
@@ -1417,6 +1573,9 @@ function lathe_gt_rough_axial_OD(array $profile, array $tool, array $machine, ar
     $tipRadius = $tool['tipRadius'];
     $toolLength = $tool['fluteLength'];
     $toolShape = toolShape_gt($tool);
+    if($stepDown < 0.0001) {
+        $stepovers = []; parse_str($tool['stepover'], $stepovers); $stepDown = $stepovers[$materialType];
+    }
     //modify tool offset for B axis angle
     $toolOffset = BaxisOffsets(0.0, $toolOffset, $machine);
     
@@ -1652,13 +1811,18 @@ function lathe_gt_dynamicRoughFinish_OD(array $profile, array $tool, array $mach
     $radialStockToLeave_finish = floatval($settings['radialStockToLeave'] ?? 0.0);
     $startXposition = floatval($settings['startXposition'] ?? $tool['toolDiameter']+$overlap);
     $endXposition = floatval($settings['endXposition'] ?? null);
-    $stepDown = floatval($settings['stepDown'] ?? $tool['toolDiameter']/5.0);
+    $stepDown = floatval($settings['stepDown'] ?? 0.0);
     $liveCenterLocation = floatval($settings['liveCenterLocation'] ?? -1.0);
+
 
     $toolWidth = $tool['toolDiameter'];
     $currX = $startXposition;
     $nextX = $currX;
     $gCodeString = "";
+
+    if($stepDown < 0.0001) {
+        $stepovers = []; parse_str($tool['stepover'], $stepovers); $stepDown = $stepovers[$stock['materialType']];
+    }
 
     $endXposition_finish = $endXposition;
     if($endXposition == null) {
@@ -1690,23 +1854,31 @@ function lathe_gt_dynamicRoughFinish_OD(array $profile, array $tool, array $mach
     $roughHeader = $header;
     $finishHeader = $header;
 
+    $vertexArray = $profile['ODvertexArray'];
+    //add clearance for gears, finishing tool, etc.
+    if($clearance) {
+        foreach($clearance as $vertex) {
+            if($vertex['x'] <= -$profile['length']) {
+                $vertexArray[] = $vertex;
+            }
+        }
+    }
+
     while($currX - $endXposition > 0.0001) {
 
         //calculate next X
-        $nextX = ODdeflectionChooseNextXvalue($profile['ODvertexArray'], $stock, $currX, $endXposition, $stickout, $liveCenterEngaged, $minStep);
+        $nextX = ODdeflectionChooseNextXvalue($vertexArray, $stock, $currX, $endXposition, $stickout, $liveCenterEngaged, $minStep);
 
         //rough
         $roughSettings['startXposition'] = min($currX + $toolWidth + $overlap, $startXposition);
         $roughSettings['endXposition'] = max($nextX, $endXposition);
         $roughSettings['header'] = $roughHeader;
-        //$gCodeString .= "(rough Xstart: ".dec4($roughSettings['startXposition'])." Xend: " . dec4($roughSettings['endXposition']) . ")\n";
         $gCodeString .= lathe_gt_rough_axial_OD($profile, $tool, $machine, $stock, $roughSettings);
         
         //finish
         $finishSettings['startXposition'] = min($currX + $toolWidth + $overlap, $startXposition);
         $finishSettings['endXposition'] = max($nextX, $endXposition_finish);
         $finishSettings['header'] = $finishHeader;
-        //$gCodeString .= "(finish Xstart: ".dec4($finishSettings['startXposition'])." Xend: " . dec4($finishSettings['endXposition']) . ")\n";
         $gCodeString .= lathe_gt_finish_OD($profile, $tool, $machine, $stock, $finishSettings);
         
         //update
@@ -2040,7 +2212,11 @@ function lathe_parting(array $profile, array $tool, array $machine, array $stock
     $toolHolderWidth = 2.0 * $tool['offsetX'];
     $toolLength = $tool['fluteLength'];
     $stepover = $toolWidth - 0.015;
-    $peckDistances = []; parse_str($tool['stepover'], $peckDistances); $peckDistance = floatval($peckDistances[$materialType]);
+    $peckDistances = array('plastic'=>1.0*$tool['fluteLength'],
+                            'aluminum'=>0.1*$tool['fluteLength'],
+                            'brass'=>0.1*$tool['fluteLength'],
+                            'mildSteel'=>0.07*$tool['fluteLength']); 
+    $peckDistance = floatval($peckDistances[$materialType]);
     //modify tool offset for B axis angle
     $toolOffset = BaxisOffsets(0.0, $toolOffset, $machine);
 
@@ -2227,11 +2403,12 @@ function lathe_parting(array $profile, array $tool, array $machine, array $stock
     //retract Z to above stock
     $gCodeString .= "G01 Z" . dec4($toolOffset['Z'] + $stockDiameter/2 + $enteringCutClearance) . "\n";                  //retract in Z
 
-    $startSettings = ['comment'=>"\n(Lathe Parting T" . $tool['toolNum'] . " " . $tool['toolName'] . ")\nM09\n",
+    $startSettings = ['comment'=>"\n(Lathe Parting T" . $tool['toolNum'] . " " . $tool['toolName'] . ")\n",
         'toolNum'=>$tool['toolNum'],
         'millLathe'=>"lathe",
         'RPM'=>$rough['RPM'],
         'lockC'=>true,
+        'coolant'=>$stock['coolant'],
         'rapids'=>['B'=>$toolOffset['B'],
                     'C'=>$toolOffset['C'],
                     'X'=>$toolOffset['X'] - $partLength - $toolWidth - $axialAdjustment,
@@ -3302,13 +3479,12 @@ function ODdeflectionChooseNextXvalue(array $vertexArray, array $stock, float $s
     }
     $threshold_L3R4 = $dFthreshold * 3 * $ElasticModulus * pi() / 4;        //this is a rearrangement of the cantilever beam deflection equation, isolating the constants of integration. 
 
-    //if a live center is used, multiply the threshold by 3
+    //if a live center is used, multiply the threshold by 10
     //technically I should use the equation for a beam that is constrained at both ends, but that condition is statically indeterminate
     //meaning you need the deflection to solve for the reaction forces, and you need the reaction forces to solve for the deflection
     //since the moment of inertia is not constant (it's a function of x), the math gets really hairy
     //so I'm taking a shortcut. 
-    //In most cases, a live center reduces the deflection by a factor of 4, so this is conservative
-    if ($liveCenterEngaged) { $threshold_L3R4 *= 3; }
+    if ($liveCenterEngaged) { $threshold_L3R4 *= 10; }
 
     //modify the ODvertexArray to start at currentXval. Ignore all preceeding points
     $ODvertexArray = [];
