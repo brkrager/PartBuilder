@@ -33,11 +33,13 @@
 
 .fancyButton {
   align-self: center;/*align-self: flex-start;*/
-  padding: 10px 20px;
+  padding: 10px 20px 10px 20px;
   background: VAR(--blue-accent-color);
   color: #fff;
   border: none;
   cursor: pointer;
+  min-height: 35px;
+  max-height: revert;
 }
 
 
@@ -129,6 +131,7 @@
   cursor: pointer;
   z-index: 5;
   transition: background 0.3s ease;
+  max-height: revert;
 }
 
 .carousel-btn:hover {

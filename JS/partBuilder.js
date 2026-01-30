@@ -2401,8 +2401,11 @@ function generateGearAccordion() {
         PB_gear_details.id = "PB_gear_advanced_details_"+i;
         PB_gear_advanced_modal_content_right.appendChild(PB_gear_details);
 
+
+
     }
 
+    setupModalTooltipPortals()
     updateGearStep();
 
     //generate "add gear" button if there are less than 4 gears
@@ -2413,6 +2416,35 @@ function generateGearAccordion() {
         PB_gear_addGear.innerHTML = "ADD GEAR";
         PB_gearAccordion.appendChild(PB_gear_addGear);
     }
+}
+
+function setupModalTooltipPortals() {
+  // Only select tooltips inside elements with class 'modal' (adjust selector as needed)
+  const modalTooltips = document.querySelectorAll('.modal .tooltip');
+  
+  modalTooltips.forEach(trigger => {
+    const tooltipText = trigger.querySelector('.tooltip-text');
+    if (!tooltipText) return;
+    
+    // Move tooltip to body
+    document.body.appendChild(tooltipText);
+    tooltipText.style.position = 'fixed';
+    
+    // Show on hover
+    trigger.addEventListener('mouseenter', () => {
+      const rect = trigger.getBoundingClientRect();
+      tooltipText.style.top = (rect.top + 20) + 'px';
+      tooltipText.style.left = (rect.right - 40) + 'px';
+      tooltipText.style.visibility = 'visible';
+      tooltipText.style.opacity = '1';
+    });
+    
+    // Hide on mouse leave
+    trigger.addEventListener('mouseleave', () => {
+      tooltipText.style.visibility = 'hidden';
+      tooltipText.style.opacity = '0';
+    });
+  });
 }
 
 function addGear(gearType) {

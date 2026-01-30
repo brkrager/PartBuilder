@@ -171,7 +171,7 @@ function createMaterialLimitsTable($materialLimitsID) {
             </tr>
             <tr>';
     }
-    echo       '<td rowspan="'.sizeof($mat['endmillTools']).'">Maximum Boring Depth</td>';
+    echo       '<td rowspan="'.sizeof($mat['boringTools']).'">Maximum Boring Depth</td>';
     //boring depth (dependent on boring bars)
     for ($i=0; $i<sizeof($mat['boringTools']); $i++) {
         echo   '<td>'.number_format(($mat['boringTools'][$i]['lengthBelowHolder'] - 0.01),3,'.','').' in</td>

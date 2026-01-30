@@ -31,7 +31,7 @@
             <div class="text">
                 <h2>CNC-Machined Metal & Plastic Parts</h2>
                 <p>Our 5-axis machining lets us cut your revolved profiles and seamlessly gear-cut within the same setup — no extra handling, no wasted time. Combined with our fully automated CAM system, CogChamp delivers custom, low-volume parts faster than anyone else.</p>
-                <button class="fancyButton">Explore</button>
+                <a class="aButton fancyButton">Explore</a>
             </div>
             <div class="image" style="background-image: url('/resources/images/BrassGear.png');"></div>
         </section>

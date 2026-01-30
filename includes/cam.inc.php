@@ -1662,15 +1662,16 @@ function lathe_gt_rough_axial_OD(array $profile, array $tool, array $machine, ar
                         $gCodeString .= "G00 X" . dec4($toolOffset['X']+$adjustedVertexArray[$j]['x']) . " Z" . dec4($toolOffset['Z']+$adjustedVertexArray[$j]['y']+$radialStockToLeave) . "\n";
                     }
                 } else if ($i == 1) {
+                    //feed in at half speed
+                    $gCodeString .= "G01 X" . dec4($toolOffset['X']+$adjustedVertexArray[$j]['x']) . " Z" . dec4($toolOffset['Z']+$adjustedVertexArray[$j]['y']+$radialStockToLeave) . " F" . dec1($speedFeed['IPM']/2.0) . "\n";
+                } else if ($i == 2) {
+                    //normal feed
                     $gCodeString .= "G01 X" . dec4($toolOffset['X']+$adjustedVertexArray[$j]['x']) . " Z" . dec4($toolOffset['Z']+$adjustedVertexArray[$j]['y']+$radialStockToLeave) . " F" . dec1($speedFeed['IPM']) . "\n";
                 } else {
                     $gCodeString .= "G01 X" . dec4($toolOffset['X']+$adjustedVertexArray[$j]['x']) . " Z" . dec4($toolOffset['Z']+$adjustedVertexArray[$j]['y']+$radialStockToLeave) . "\n";
                 }
             }
-        } /*else {
-            $gCodeString .= "(skinny layer ".dec4($Xstart)." ".dec4($Xend)." ".dec4($Ycut).")\n";
-        }*/
-        
+        }         
     }
 
     $gCodeString .= "G00 Z" . dec4($toolOffset['Z']+$retractZ) . "\n";
@@ -3472,10 +3473,10 @@ function ODdeflectionChooseNextXvalue(array $vertexArray, array $stock, float $s
     $dFthreshold = 0.035;       //dFthreshold is the desired ratio of deflection to cutting force, in/1000lbs.
     $ElasticModulus = 10000;    //ksi
     switch($materialType) {
-        case "plastic":     $dFthreshold = 1.15; $ElasticModulus = 435; break;
-        case "aluminum":    $dFthreshold = 0.05; $ElasticModulus = 10000; break;
-        case "brass":       $dFthreshold = 0.034; $ElasticModulus = 14500; break;
-        case "mildSteel":   $dFthreshold = 0.017; $ElasticModulus = 29000; break;
+        case "plastic":     $dFthreshold = 2.0*1.15; $ElasticModulus = 435; break;
+        case "aluminum":    $dFthreshold = 2.0*0.05; $ElasticModulus = 10000; break;
+        case "brass":       $dFthreshold = 2.0*0.034; $ElasticModulus = 14500; break;
+        case "mildSteel":   $dFthreshold = 2.0*0.017; $ElasticModulus = 29000; break;
     }
     $threshold_L3R4 = $dFthreshold * 3 * $ElasticModulus * pi() / 4;        //this is a rearrangement of the cantilever beam deflection equation, isolating the constants of integration. 
 
