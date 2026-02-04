@@ -25,7 +25,7 @@
 
         <div id="articlesContainer">
             <!-- Company Category -->
-            <div class="category-section category-company" data-category="company" style="background-color: #d2ecf8">
+            <div class="category-section category-company" data-category="company" style="background-image: url('resources/images/Bugs2.jpeg');">
                 <div class="category-header">
                     <h2> About CogChamp</h2>
                 </div>
@@ -52,7 +52,7 @@
             </div>
 
             <!-- Design Category -->
-            <div class="category-section category-design" data-category="design" style="background-color: #e4daec;
+            <div class="category-section category-design" data-category="design" style="background-image: url('resources/images/gearDesign.jpg');";
 ">
                 <div class="category-header">
                     <h2> Design & Engineering</h2>
@@ -80,7 +80,7 @@
             </div>
 
             <!-- Manufacturing Category -->
-            <div class="category-section category-manufacturing" data-category="manufacturing" style="background-color: #dff1e5">
+            <div class="category-section category-manufacturing" data-category="manufacturing" style="background-image: url('resources/images/BigPileOfParts.jpeg');">
                 <div class="category-header">
                     <h2> Manufacturing</h2>
                 </div>

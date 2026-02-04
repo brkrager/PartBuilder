@@ -95,6 +95,8 @@
             border-radius: 12px;
             padding: 2rem;
             box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            background-size: cover;
+            background-position: center;
         }
 
         .category-header {
@@ -108,10 +110,11 @@
 
         .category-header h2 {
             font-size: 1.5rem;
-            color: #1a1a1a;
+            color: white;
             display: flex;
             align-items: center;
             gap: 10px;
+            text-shadow: 0 0 5px black;
         }
 
 

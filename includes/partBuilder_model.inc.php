@@ -4,9 +4,10 @@ declare(strict_types=1);
 require_once 'config_session.inc.php';
 
 
-function get_stockMaterials(object $pdo) {
-// ORDER BY commonName ASC - TODO: fix ID issue in fill_material_table before adding this
-    $query = "SELECT * FROM stockmaterials;";      //prepare SQL code
+function get_stockMaterials(object $pdo, bool $showDisabled=true) {
+
+    $query = "SELECT * FROM stockmaterials WHERE en=1;";      //prepare SQL code
+    if ($showDisabled) { $query = "SELECT * FROM stockmaterials;"; }
     $stmt = $pdo->prepare($query);
     $stmt->execute();
 
@@ -18,9 +19,10 @@ function get_stockMaterials(object $pdo) {
 }
 
 
-function get_validStockMaterials(object $pdo, float $OD) {
+function get_validStockMaterials(object $pdo, float $OD, bool $showDisabled=true) {
 
-    $query = "SELECT DISTINCT commonName FROM stockmaterials WHERE diameter_in > :od;";      //prepare SQL code
+    $query = "SELECT DISTINCT commonName FROM stockmaterials WHERE diameter_in > :od AND en=1;";      //prepare SQL code
+    if ($showDisabled) { $query = "SELECT DISTINCT commonName FROM stockmaterials WHERE diameter_in > :od;"; }
     $stmt = $pdo->prepare($query);
     $stmt->bindParam(":od", $OD);
     $stmt->execute();
@@ -28,7 +30,9 @@ function get_validStockMaterials(object $pdo, float $OD) {
     $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
     $validArray = [];
     foreach($result as $material) {
-        $query = "SELECT * FROM stockmaterials WHERE commonName = :material AND diameter_in >= :od;";      //prepare SQL code
+        $query = "SELECT * FROM stockmaterials WHERE commonName = :material AND diameter_in >= :od AND en=1;";      //prepare SQL code
+        if ($showDisabled) { $query = "SELECT * FROM stockmaterials WHERE commonName = :material AND diameter_in >= :od;"; }
+ 
         $stmt = $pdo->prepare($query);
         $stmt->bindParam(":material", $material['commonName']);
         $stmt->bindParam(":od", $OD);
@@ -52,16 +56,18 @@ function get_validStockMaterials(object $pdo, float $OD) {
 
 }
 
-function get_uniqueStockMaterials(object $pdo) {
+function get_uniqueStockMaterials(object $pdo, bool $showDisabled=true) {
 
-    $query = "SELECT DISTINCT commonName FROM stockmaterials;";      //prepare SQL code
+    $query = "SELECT DISTINCT commonName FROM stockmaterials AND en=1;";      //prepare SQL code
+    if ($showDisabled) { $query = "SELECT DISTINCT commonName FROM stockmaterials;"; }
     $stmt = $pdo->prepare($query);
     $stmt->execute();
 
     $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
     $fullMaterials = [];
     foreach($result as $material) {
-        $query = "SELECT * FROM stockmaterials WHERE commonName = :material;";      //prepare SQL code
+        $query = "SELECT * FROM stockmaterials WHERE commonName = :material AND en=1;";      //prepare SQL code
+        if($showDisabled) { $query = "SELECT * FROM stockmaterials WHERE commonName = :material;"; }
         $stmt = $pdo->prepare($query);
         $stmt->bindParam(":material", $material['commonName']);
         $stmt->execute();
@@ -92,9 +98,10 @@ function get_stockMaterialByID(object $pdo, int $materialID) {
 
 }
 
-function get_stockMaterialByName(object $pdo, string $materialName) {
+function get_stockMaterialByName(object $pdo, string $materialName, bool $showDisabled=true) {
 
-    $query = "SELECT * FROM stockmaterials WHERE (commonName = :material);";      //prepare SQL code
+    $query = "SELECT * FROM stockmaterials WHERE (commonName = :material) AND en=1;";      //prepare SQL code
+    if($showDisabled) { $query = "SELECT * FROM stockmaterials WHERE (commonName = :material);"; }
     $stmt = $pdo->prepare($query);
     $stmt->bindParam(":material", $materialName);
     $stmt->execute();
@@ -115,6 +122,25 @@ function get_stockMaterialByNameAndDiameter(object $pdo, string $materialName, f
     $query = "SELECT * FROM stockmaterials WHERE (commonName = :material) AND (diameter_in >= :od) AND (en = 1) ORDER BY diameter_in ASC;";      //prepare SQL code
     $stmt = $pdo->prepare($query);
     $stmt->bindParam(":material", $materialName);
+    $stmt->bindParam(":od", $diameter);
+    $stmt->execute();
+
+    $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if($result) { return $result[0]; }
+    $pdo = null;
+    $stmt = null;
+    return $result;
+
+    //returns the database object for the material if it is in the database
+    //returns false if it is not 
+
+}
+
+function get_stockMaterialByTypeAndDiameter(object $pdo, string $materialType, float $diameter) {
+
+    $query = "SELECT * FROM stockmaterials WHERE (materialType = :material) AND (diameter_in >= :od) AND (en = 1) ORDER BY diameter_in ASC;";      //prepare SQL code
+    $stmt = $pdo->prepare($query);
+    $stmt->bindParam(":material", $materialType);
     $stmt->bindParam(":od", $diameter);
     $stmt->execute();
 

@@ -31,7 +31,7 @@ if($_SERVER["REQUEST_METHOD"] == "POST") {      //make sure that this page is ac
     //profile types
     if (isset($_POST['PB_Upload_Button'])) {
         //upload button
-        $_SESSION['PB_profileType'] = 0;//1;        //change when upload is ready
+        $_SESSION['PB_profileType'] = 0; 
     } else if (isset($_POST['PB_Create_Button'])) {
         //create button
         $_SESSION['PB_profileType'] = 2;

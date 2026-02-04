@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/CSS/part_builder.css">
     <link rel="stylesheet" href="/CSS/toggleSwitch.css">
     <script src="JS/partBuilder.js"></script>
+    <script src="JS/dxf_to_svg_converter.js"></script>
 </head>
 <body onload="loadPartBuilder();">
 

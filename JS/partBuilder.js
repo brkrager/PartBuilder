@@ -854,6 +854,151 @@ function groovedShaftSVG(OD, ID, L, grooveArray, c) {
     return SVGstring;
 }
 
+/************************* Upload ******************************/
+let dxfContent = null;
+let convertedSVG = null;
+
+function uploadDXF() {
+    const fileInput = document.getElementById("PB_fileInput");
+    const file = fileInput.files[0];
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            dxfContent = e.target.result;
+            if (dxfContent) {
+                console.log("DXF read successfully");
+
+                //convert
+                try {
+                    const maxSegmentLength = 0.004;
+                    const stitchTolerance = 0.0001;
+                    convertedSVG = DXFToSVGConverter.convert(dxfContent, maxSegmentLength, stitchTolerance);
+                    updateUploadSVGviewer();
+                } catch (error) {
+                    console.error(error);
+                }
+            } else {
+                console.error("could not read DXF content");
+            }
+        };
+
+        reader.onerror = function() {
+            console.error("Error reading file");
+        };
+        reader.readAsText(file);      
+    }
+}
+
+function updateUploadSVGviewer() {
+    if(document.getElementById("PB_Upload_SVG_Viewer") === null) { return; }
+    var SVG_viewer = document.getElementById("PB_Upload_SVG_Viewer");
+    var sizeParagraph = document.getElementById("PB_Upload_sizeParagraph");
+    var selectProfile = document.getElementById("PB_Upload_selectProfile");
+    var selectAxis = document.getElementById("PB_Upload_selectAxis");
+    var htmlString = '<div class="svgWrapper">';
+
+    if(convertedSVG === null) { 
+        SVG_viewer.innerHTML = htmlString + defaultUploadSVG() + '</div>';
+        sizeParagraph.style = "display:none";
+        sizeParagraph.innerHTML = "";
+        //selectProfile.disa
+        return; 
+    }
+
+    var bbox = boundingBox_multiple(convertedSVG.closedPaths.concat(convertedSVG.openPaths));
+    var viewBox = boundingBoxToSquareViewbox(bbox);
+    if(viewBox == null) {
+        console.error("viewBox could not be calculated");
+        SVG_viewer.innerHTML = htmlString + defaultUploadSVG() + '</div>';
+        sizeParagraph.style = "display:none";
+        sizeParagraph.innerHTML = "";
+        return;
+    }
+
+    //Size confirmation text
+    var units = uploadUnits();
+    sizeParagraph.style = "display:flex";
+    sizeParagraph.innerHTML = "Overall Size: " + parseFloat((bbox.width).toFixed(3)) + units + " x " + parseFloat((bbox.height).toFixed(3)) + units;
+
+    //SVG viewer
+    var strokeWidth = getStrokeWidth(viewBox);
+    htmlString += '<svg xmlns="http://www.w3.org/2000/svg" id="PB_Create_SVG" preserveAspectRatio="xMidYMid meet" viewBox="'+viewBox+'">';
+    convertedSVG.closedPaths.forEach((pathData, index) => {
+        htmlString += '<path d="' + pathData + '" style= "fill:#BBB;stroke:#000;stroke-width:'+strokeWidth+'" transform="scale(1, -1)"/>';
+    });
+    convertedSVG.openPaths.forEach((pathData, index) => {
+        htmlString += '<path d="' + pathData + '" style= "fill:none;stroke:#000;stroke-width:'+strokeWidth+';stroke-dasharray:'+2*strokeWidth+','+2*strokeWidth+'" transform="scale(1, -1)"/>';
+    });
+    htmlString += '</svg>';    
+    htmlString += '</div>';
+    SVG_viewer.innerHTML = htmlString;
+}
+
+function boundingBox_multiple(paths) {
+    if (paths.length === 0) return null;
+    
+    let minX = Infinity, minY = Infinity;
+    let maxX = -Infinity, maxY = -Infinity;
+    
+    paths.forEach(pathData => {
+        const commands = pathData.match(/[MLZ][^MLZ]*/g) || [];
+    
+        commands.forEach(cmd => {
+            if (cmd[0] === 'Z') return;
+            
+            const coords = cmd.slice(1).trim().split(/\s+/).map(parseFloat);
+            for (let i = 0; i < coords.length; i += 2) {
+            const x = coords[i];
+            const y = coords[i + 1];
+            if (!isNaN(x) && !isNaN(y)) {
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+                minY = Math.min(minY, y);
+                maxY = Math.max(maxY, y);
+            }
+            }
+        });
+    });
+    
+    return {
+        minX, minY, maxX, maxY,
+        width: maxX - minX,
+        height: maxY - minY
+    };
+}
+
+function boundingBoxToSquareViewbox(bbox) {
+    if (bbox === null) { return null; }
+    var xSpan = bbox.width * 1.5;
+    var ySpan = bbox.height * 1.5;
+    var xCenter = (Number(bbox.minX) + Number(bbox.maxX))/2;
+    var yCenter = (Number(bbox.minY) + Number(bbox.maxY))/2;
+    if (xSpan > ySpan) {
+        ySpan = xSpan;
+    } else if (ySpan > xSpan) {
+        xSpan = ySpan;
+    }
+    var yStart = -yCenter - ySpan/2;
+    var xStart = xCenter - xSpan/2;
+    return xStart + ' ' + yStart + ' ' + xSpan + ' ' + ySpan;
+}
+
+function defaultUploadSVG() {
+    var html = '<svg xmlns="http://www.w3.org/2000/svg" id="PB_Create_SVG" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">';
+    html += '<text x="50" y="50" text-anchor="middle" fill="#000" font-size="3">Upload a DXF file to view</text>';
+    html += '</svg>';
+    return html;
+}
+
+function uploadUnits() {
+    if(convertedSVG === null) { return 'in'; }
+    const normalized = convertedSVG.units.toLowerCase().trim();
+    if (normalized.includes('mm') || normalized.includes('millimeter') || normalized.includes('millimeters')) {
+        return 'mm';
+    }
+    return 'in';
+}
 
 
 /************************ SVG viewer **************************/
@@ -884,7 +1029,7 @@ function updateSVGviewer() {
     }
     htmlString += '</div>';
 
-    var SVG_viewer = document.getElementById("PB_Create_SVG_Viewer")
+    var SVG_viewer = document.getElementById("PB_Create_SVG_Viewer");
     SVG_viewer.innerHTML = htmlString;
 
     createLegend();
@@ -903,7 +1048,7 @@ function displayProfileSVG() {
 
     //draw path and its mirror
     htmlString += '<path id="PB_Create_SVG_path" d="' + SVGstring + '" style= "fill:#BBB;stroke:#000;stroke-width:'+strokeWidth+'" transform="scale(1, -1)"/>';
-    htmlString += '<path id="PB_Create_SVG_mirror" d="' + SVGstring + '" style= "fill:#BBB;stroke:#000;stroke-width:'+strokeWidth+'" transform="scale(-1, -1)"/>';
+    htmlString += '<path id="PB_Create_SVG_mirror" d="' + SVGstring + '" style= "fill:#BBB;stroke:#000;stroke-width:'+strokeWidth/2+'" transform="scale(-1, -1)"/>';
 
     
     //in create mode, highlight selected line

@@ -126,6 +126,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             header("Location: machineUtils.php?utilType=toolOffset&submit=2"); 
             die();
         }
+
+
+        
         
 
 
@@ -142,24 +145,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // generate CAM files button
             if (strpos($key, "generateCAM_") === 0) {
                 $partID = str_replace("generateCAM_", "", $key);
+                header("Location: viewOrder.php?id=".$_SESSION['viewingOrderID']."&partToCAM=".$partID);
+                die();
+            }
 
-                //recheck design rules
-                loadOrderedPartToPartBuilder($pdo, itemID($partID));
-                $errors = getAllErrors($pdo);
+            //generate default CAM
+            if (strpos($key, "generateDefaultCAM_") === 0) {
+                $partID = str_replace("generateDefaultCAM_", "", $key);
+                if($partID !== "") {
+                    //recheck design rules
+                    loadOrderedPartToPartBuilder($pdo, itemID($partID));
+                    $errors = getAllErrors($pdo);
 
-                //override material
-                $ORmaterial = $_POST['overrideMaterial_'.$partID];
-                    
-                $filePath = createCAMfile($pdo, $partID, $errors, $ORmaterial);
-                if($filePath) {
-                    //change status to "programmed"
-                    updateOrderPartStatus($pdo, intval($_SESSION['viewingOrderID']), $partID, "programmed");
-                    //give file
-                    giveFileToUser($filePath);
+                    //override material
+                    $ORmaterial = $_POST['overrideMaterial_'.$partID];
+                        
+                    $filePath = createCAMfile($pdo, $partID, $errors, $ORmaterial);
+                    if($filePath) {
+                        //change status to "programmed"
+                        updateOrderPartStatus($pdo, intval($_SESSION['viewingOrderID']), $partID, "programmed");
+                        //give file
+                        giveFileToUser($filePath);
+                    } else {
+                        die("unable to save gCode file");
+                    }
                 } else {
-                    die("unable to save gCode file");
+                    die("GET not working");
                 }
-                
             }
 
             // update status button

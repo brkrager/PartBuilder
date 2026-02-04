@@ -567,7 +567,7 @@ function liveCenterDrillJSON(array $profileArray, array $machine, array $centerD
 //THIS FUNCTION MUST WORK IDENTICALLY TO gearPricingConstants IN JAVASCRIPT
 function pricingConstants(array $globals, array $profile, array $mfgDetails, array $material, array $materialLimits, array $machine, string $gearDetails = '') {
     
-    $PM = 0.5;
+    $PM = 0.0; // profit margin baked into database constants
 
     //lead time values
     $stdLeadTime = $globals['standardLeadTime_days'];

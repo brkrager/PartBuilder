@@ -589,10 +589,46 @@ function PB_generatePage() {
                     break;
 
                 case 1:     //upload
-                    echo '<div id="PB_Create_SVG_Viewer" class="vectorViewer"></div>
-                            <div>
-                                Upload
-                            </div>';
+                    echo '<div id="PB_Upload_SVG_Viewer" class="vectorViewer"></div>
+                            <script>updateUploadSVGviewer()</script>
+                            <div class="accordion">
+                                <div class="accordionExpansion">
+
+                                    <!-- file selector -->
+                                    <div class="centeredDiv">
+                                        <label for="PB_fileInput">Select DXF File:</label>
+                                        <input type="file" id="PB_fileInput" accept=".dxf" onchange="uploadDXF();">
+                                    </div>
+
+                                    <!-- vertex unit selection -->
+                                    <div class="centeredDiv">
+                                        <label for="PB_Create_units">Units: </label>
+                                        <label class="unitToggler">
+                                            <input type="checkbox" class="unit-toggle" id="PB_Create_units" onchange="PB_Create_change_units();">
+                                            <div class="switch-container">
+                                                <div class="switch-labels">
+                                                <span>in</span>
+                                                <span>mm</span>
+                                                </div>
+                                                <div class="switch-slider"></div>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                    <!-- size confirmation -->
+                                    <div class="centeredDiv"><p id="PB_Upload_sizeParagraph"></p></div>
+
+                                    <!-- select Revolved Profile -->
+                                    <div class="centeredDiv"><button id="PB_Upload_selectProfile">Select Revolved Profile</button></div>
+                                    <div class="centeredDiv"><p>None Selected</pn></div>
+
+                                    <!-- select Revolution Axis -->
+                                    <div class="centeredDiv"><button id="PB_Upload_selectAxis">Select Revolution Axis</button></div>
+                                    <div class="centeredDiv"><p>None Selected</pn></div>
+
+                                </div>';    
+                                display_SVG_errors();
+                    echo '</div>';
                     break;
                 case 2:     //create
                     echo '<div id="PB_Create_SVG_Viewer" class="vectorViewer"></div>

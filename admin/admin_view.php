@@ -126,6 +126,30 @@ function displayOrder() {
                 </div>
             </div>';
         }
+
+        //modal for CAM generation
+        $generateCAMpart = $_GET['partToCAM'] ?? "";
+        if($generateCAMpart !== "") {
+            echo '<div class="modal" style="display:flex">
+                    <div class="modalContent">
+                        <form method="post" action="/admin/adminFormHandler.php">
+                            <button type="submit" name="generateDefaultCAM_'.$generateCAMpart.'">Default CAM Settings</button>
+                            <button type="submit" name="editCAMsettings_'.$generateCAMpart.'">Edit Settings</button>
+                            <input type="hidden" id="overrideMaterial_'.$generateCAMpart.'" name="overrideMaterial_'.$generateCAMpart.'" value="none">
+                        </form>
+                        <a class="aButton" href="/admin/viewOrder.php?id='.$_SESSION["viewingOrderID"].'">Back</a>
+                        <select id="overrideMaterialSelect_'.$generateCAMpart.'" class="dropdown" onchange="overrideMaterial(\''.$generateCAMpart.'\')">
+                            <option value="none" selected>override material (none)</option>
+                            <option value="plastic">PLASTIC</option>
+                            <option value="aluminum">ALUMINUM</option>
+                            <option value="brass">BRASS</option>
+                            <option value="mildSteel">MILD STEEL</option>
+                        </select>
+                    </div>
+                </div>';
+        }
+
+
     } else if (isset($_GET['partid'])) {
 
         //display pricing details
@@ -234,22 +258,15 @@ function display_orderedPartCard(object $pdo, array $part, int $qty, float $unit
                 <h4>' . htmlspecialchars($partName) . '</h4>
                 <p class="reviewInfo">Part number UC' . $part['parts_id'] . '-' . $part_id . '</p>
                 <p class="reviewInfo">' . $partP . '</p>
-                <select id="overrideMaterialSelect_'.$part_id.'" class="dropdown" onchange="overrideMaterial(\''.$part_id.'\')">
-                    <option value="none" selected>override material (none)</option>
-                    <option value="plastic">PLASTIC</option>
-                    <option value="aluminum">ALUMINUM</option>
-                    <option value="brass">BRASS</option>
-                    <option value="mildSteel">MILD STEEL</option>
-                </select>
+                
                 <div class="spacedCenteredDiv">
                     <form method="POST" action="/admin/adminFormHandler.php">
-                        <input type="hidden" id="overrideMaterial_'.$part_id.'" name="overrideMaterial_'.$part_id.'" value="none">
+                        
                         <button type="submit" class="redLinkButton" name="loadPartToPB_'.$part_id.'">Load to Part Builder</button>
                         <button type="submit" class="blueLinkButton" name="generateCAM_'.$part_id.'">Generate CAM Files</button>
                     </form>
                 </div>
             </div>
-
 
             <div class="addToCart">
                 <a class="blueLinkButton" href="/admin/viewOrder.php?partid='.$part_id.'&qty='.$qty.'">Pricing Details</a>
@@ -270,6 +287,8 @@ function display_orderedPartCard(object $pdo, array $part, int $qty, float $unit
                 </form>
             </div>
         </div>';
+
+
 
 }
 

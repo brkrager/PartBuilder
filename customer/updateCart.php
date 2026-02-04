@@ -48,7 +48,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 if(isset($_SESSION['cart'])) {
                     if(sizeof($_SESSION['cart']) >= 1) {
                         $_SESSION['orderName'] = $_POST['orderName'];
-                        header("Location: create_checkout_session.php");
+                        header("Location: cart.php");   //orders disabled if uncommented
+                        //header("Location: create_checkout_session.php");  //orders enabled if uncommented
                         die();
                     }
                 }

@@ -15,16 +15,10 @@ function generateGcode(object $pdo, array $part, array $profile, string $partNum
     //stock properties
     $materialDetails = explode(';', $part["PB_material"]);
     $materialName = $materialDetails[0];
-    $stock = pickMaterial($pdo, $materialName, $profile['OD']);
+    $stock = pickMaterial($pdo, $materialName, $profile['OD'], $overrideMaterial);
     if(!$stock) {
         //this can happen during the initial price check if the OD is too large for any material. Just make a fake material - the material compatibility check will catch the error
         $stock = array('diameter_in'=>$profile['OD'], 'materialType'=>'plastic');
-    }
-    if ($overrideMaterial != "none") {
-        $stock['materialType'] = $overrideMaterial;
-        if(($overrideMaterial == "plastic") && ($stock['diameter_in'] < 0.99)) {
-            $stock['diameter_in'] = 1.0;
-        }
     }
     $stock['coolant'] = chooseCoolant($stock['materialType'], $coolant);
     
@@ -3637,9 +3631,16 @@ function chooseCoolant (string $materialType, string $coolant="auto") {
     return $coolant;
 }
 
-function pickMaterial (object $pdo, string $materialName, float $OD) {
+function pickMaterial (object $pdo, string $materialName, float $OD, string $overrideMaterial="none") {
+
     $clearanceFactor = 0.97;
-    return get_stockMaterialByNameAndDiameter($pdo, $materialName, $OD/$clearanceFactor);
+    if($overrideMaterial == "none") {
+        return get_stockMaterialByNameAndDiameter($pdo, $materialName, $OD/$clearanceFactor);
+    } else {
+        return get_stockMaterialByTypeAndDiameter($pdo, $overrideMaterial, $OD/$clearanceFactor);
+    }
+    
+    
 }
 //returns an array of ($centerDrillDepth, $liveCenterDepth) (positive means further into the part)
 //centerDrillDepth is negative if a center drill is not needed

@@ -94,7 +94,7 @@ function listStockMaterialCards() {
     for($i = 0; $i<$numMaterials; $i++) {
         $name = $materials[$i]['commonName'];
         echo '<a href="/materials/'.preg_replace('/\s+/', '', $name).'.php" class="materialCard" > 
-                <img src="/resources/materials/'.$name.'.jpg">
+                <img src="/resources/materials/'.$name.'.png">
                 <div>
                     <h4>'. $name . '</h4>
                     <h5></h5>
